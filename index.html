@@ -210,23 +210,45 @@ function parseStatus(b) {
   lb.dataset.confirm = locked ? '' : 'Lock the unit?';
 }
 
+const withTimeout = (p, ms, label) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout: ' + label)), ms))]);
+
 async function connect() {
   if (!navigator.bluetooth) { log('Web Bluetooth not available. Use Chrome on Android/desktop over https or localhost.'); return; }
   try {
     log('requesting device…');
     device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [SVC, 0xff90] });
     device.addEventListener('gattserverdisconnected', onDisconnect);
-    log('connecting to ' + (device.name || device.id) + '…');
-    const server = await device.gatt.connect();
-    const svc = await server.getPrimaryService(SVC);
-    writeCh = await svc.getCharacteristic(CH_W);
-    notifyCh = await svc.getCharacteristic(CH_N);
-    await notifyCh.startNotifications();
-    notifyCh.addEventListener('characteristicvaluechanged', onData);
-    setConn(true, device.name || 'Connected');
-    if (get('pwd')) { log('authenticating…'); await send('!P,' + get('pwd') + '$'); }
-    poll();
-  } catch(e) { log('connect error: ' + e.message); setConn(false, 'Connect'); }
+    log('selected: ' + (device.name || device.id));
+  } catch(e) { log('chooser closed: ' + e.message); return; }
+
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      log('connecting… (try ' + attempt + ')');
+      const server = await withTimeout(device.gatt.connect(), 12000, 'gatt.connect');
+      log('gatt up, finding service…');
+      let svc;
+      try { svc = await withTimeout(server.getPrimaryService(SVC), 8000, 'getService'); }
+      catch(err) {
+        try { const all = await server.getPrimaryServices(); log('no ff80 here. services: ' + (all.map(s => (''+s.uuid).slice(4,8)).join(', ') || 'none')); } catch(_){}
+        throw err;
+      }
+      writeCh = await svc.getCharacteristic(CH_W);
+      notifyCh = await svc.getCharacteristic(CH_N);
+      await notifyCh.startNotifications();
+      notifyCh.addEventListener('characteristicvaluechanged', onData);
+      setConn(true, device.name || 'Connected');
+      log('connected ✓');
+      if (get('pwd')) { log('authenticating…'); await send('!P,' + get('pwd') + '$'); }
+      poll();
+      return;
+    } catch(e) {
+      log('try ' + attempt + ' failed: ' + e.message);
+      try { device.gatt.disconnect(); } catch(_){}
+      await new Promise(r => setTimeout(r, 900));
+    }
+  }
+  setConn(false, 'Retry');
+  log('gave up after 3 tries. Close the stock Osmotic app, and in Android Bluetooth settings Forget the unit, then retry.');
 }
 
 function poll() {
