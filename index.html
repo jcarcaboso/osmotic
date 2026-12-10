@@ -214,7 +214,7 @@ async function connect() {
   if (!navigator.bluetooth) { log('Web Bluetooth not available. Use Chrome on Android/desktop over https or localhost.'); return; }
   try {
     log('requesting device…');
-    device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SVC] }], optionalServices: [SVC] });
+    device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [SVC, 0xff90] });
     device.addEventListener('gattserverdisconnected', onDisconnect);
     log('connecting to ' + (device.name || device.id) + '…');
     const server = await device.gatt.connect();
