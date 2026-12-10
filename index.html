@@ -118,10 +118,8 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9v6h4l5 4V5L8 9H4Z" stroke-linejoin="round"/><path d="M17 9l4 6M21 9l-4 6" stroke-linecap="round"/></svg>
         <span data-i18n="btn_silence">Silenciar zumbador</span>
       </button>
-      <button class="btn" data-cmd="!BU1"><span data-i18n="btn_buzzer_on">Activar zumbador</span></button>
       <button class="btn" data-cmd="!RLT" data-confirm-key="confirm_reset_litres"><span data-i18n="btn_reset_litres">Reiniciar litros</span></button>
       <button class="btn" data-cmd="!RLP" data-confirm-key="confirm_reset_lamp"><span data-i18n="btn_reset_lamp">Reiniciar lámpara UV</span></button>
-      <button class="btn" id="lockBtn" data-cmd="!BKE1" data-confirm-key="confirm_lock"><span id="lockLbl" data-i18n="btn_lock">Bloquear equipo</span></button>
     </div>
 
     <details class="settings">
@@ -284,10 +282,6 @@ function parseStatus(b) {
   $('lock').style.color = locked ? '#f4bf68' : '#41e08a';
   $('lockMeter').style.width = '100%';
   $('lockMeter').style.background = locked ? '#f4bf68' : '#41e08a';
-  const lb = $('lockBtn');
-  $('lockLbl').textContent = locked ? t('btn_unlock') : t('btn_lock');
-  lb.dataset.cmd = locked ? '!BKE0' : '!BKE1';
-  lb.dataset.confirmKey = locked ? '' : 'confirm_lock';
 }
 
 const withTimeout = (p, ms, label) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout: ' + label)), ms))]);
