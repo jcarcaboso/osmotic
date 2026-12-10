@@ -131,7 +131,7 @@
   </div>
 
 <script>
-const SVC = 0xff80, CH_W = 0xff81, CH_N = 0xff82;
+const SVC = 0xffb0, CH = 0xffb2;   // real Corsa UUIDs: service ffb0, single char ffb2 (write + notify)
 const enc = new TextEncoder(), dec = new TextDecoder();
 let device, writeCh, notifyCh, pollTimer, lastSeen = 0;
 
@@ -216,7 +216,7 @@ async function connect() {
   if (!navigator.bluetooth) { log('Web Bluetooth not available. Use Chrome on Android/desktop over https or localhost.'); return; }
   try {
     log('requesting device…');
-    device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [SVC, 0xff90] });
+    device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [SVC] });
     device.addEventListener('gattserverdisconnected', onDisconnect);
     log('selected: ' + (device.name || device.id));
   } catch(e) { log('chooser closed: ' + e.message); return; }
@@ -232,8 +232,7 @@ async function connect() {
         try { const all = await server.getPrimaryServices(); log('no ff80 here. services: ' + (all.map(s => (''+s.uuid).slice(4,8)).join(', ') || 'none')); } catch(_){}
         throw err;
       }
-      writeCh = await svc.getCharacteristic(CH_W);
-      notifyCh = await svc.getCharacteristic(CH_N);
+      writeCh = notifyCh = await svc.getCharacteristic(CH);
       await notifyCh.startNotifications();
       notifyCh.addEventListener('characteristicvaluechanged', onData);
       setConn(true, device.name || 'Connected');
