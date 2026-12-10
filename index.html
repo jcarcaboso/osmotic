@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1620">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Osmotic</title>
+<style>
+  :root { --c: #35c6e6; --c2: #2a7de1; --ok: #41e08a; --warn: #f4bf68; --bg: #0e1620; --card: #121d29; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { background: var(--bg); color: #e6edf3; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { max-width: 520px; margin: 0 auto; padding: max(14px, env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)); min-height: 100vh; }
+
+  .bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 2px 16px; }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .logo { width: 36px; height: 36px; border-radius: 11px; background: linear-gradient(135deg,var(--c),var(--c2)); display: grid; place-items: center; }
+  .brand h1 { font-size: 18px; font-weight: 650; }
+  .brand small { display: block; color: #8aa0b2; font-size: 11px; }
+  .conn { display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 600; padding: 7px 11px; border-radius: 999px; background: rgba(255,255,255,.06); color: #9fb2c2; cursor: pointer; border: none; }
+  .conn.on { background: rgba(53,198,230,.12); color: #6fe0f5; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #5f7486; }
+  .conn.on .dot { background: var(--ok); box-shadow: 0 0 0 3px rgba(65,224,138,.18); }
+
+  .hero { padding: 18px; border-radius: 20px; background: radial-gradient(120% 120% at 100% 0%, rgba(53,198,230,.16), rgba(42,125,225,.05) 60%, transparent), var(--card); display: flex; align-items: center; gap: 16px; margin-bottom: 11px; }
+  .hero .drop { width: 54px; height: 54px; flex: none; }
+  .hero small { color: #8aa0b2; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
+  .hero .val { font-size: 34px; font-weight: 720; line-height: 1.05; }
+  .hero .val span { font-size: 15px; font-weight: 600; color: #8aa0b2; }
+  .hero .tag { margin-top: 2px; font-size: 12.5px; font-weight: 700; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+  .card { background: var(--card); border: 1px solid rgba(255,255,255,.05); border-radius: 18px; padding: 15px; position: relative; }
+  .card .lbl { color: #8aa0b2; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+  .card .big { font-size: 25px; font-weight: 700; margin-top: 9px; }
+  .card .sub { color: #7f94a6; font-size: 12px; margin-top: 3px; }
+  .ring { position: absolute; top: 12px; right: 12px; width: 46px; height: 46px; }
+  .meter { height: 6px; background: rgba(255,255,255,.07); border-radius: 99px; margin-top: 11px; overflow: hidden; }
+  .meter > i { display: block; height: 100%; border-radius: 99px; width: 0; transition: width .4s; }
+
+  .sec { padding: 20px 2px 10px; color: #8aa0b2; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; }
+  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn { border: none; border-radius: 14px; padding: 14px 12px; font-size: 13.5px; font-weight: 650; color: #e6edf3; background: #1a2836; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: transform .08s, opacity .2s; }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { opacity: .4; }
+  .btn.primary { grid-column: 1 / -1; background: linear-gradient(135deg,var(--c),var(--c2)); color: #04131c; }
+  .btn.warn { background: rgba(240,170,60,.14); color: var(--warn); }
+  .btn svg { width: 17px; height: 17px; }
+
+  .log { margin-top: 18px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: #6f8498; background: #0a121b; border: 1px solid rgba(255,255,255,.05); border-radius: 12px; padding: 11px 12px; white-space: pre-wrap; word-break: break-all; min-height: 40px; max-height: 120px; overflow: auto; }
+  .settings { margin-top: 12px; color: #8aa0b2; font-size: 12px; }
+  .settings summary { cursor: pointer; padding: 6px 0; }
+  .settings label { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; }
+  .settings input { width: 110px; background: #0a121b; border: 1px solid rgba(255,255,255,.1); color: #e6edf3; border-radius: 8px; padding: 7px 9px; font-size: 13px; }
+  .hint { color: #5f7486; font-size: 11px; text-align: center; margin-top: 16px; line-height: 1.5; }
+  .stale { opacity: .45; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <div class="brand">
+      <div class="logo"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M12 2.5S5 10 5 15a7 7 0 0 0 14 0c0-5-7-12.5-7-12.5Z" fill="#fff"/></svg></div>
+      <div><h1>Osmotic</h1><small>Corsa RO</small></div>
+    </div>
+    <button class="conn" id="connBtn"><span class="dot"></span><span id="connTxt">Connect</span></button>
+  </div>
+
+  <div id="dash" class="stale">
+    <div class="hero">
+      <svg class="drop" viewBox="0 0 24 24"><path d="M12 2.5S5 10 5 15a7 7 0 0 0 14 0c0-5-7-12.5-7-12.5Z" fill="url(#g)" stroke="#6fe0f5" stroke-width="1"/><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#35c6e6"/><stop offset="1" stop-color="#2a7de1"/></linearGradient></defs></svg>
+      <div>
+        <small>Water quality · TDS</small>
+        <div class="val"><span id="tds">--</span> <span>ppm</span></div>
+        <div class="tag" id="tdsTag" style="color:#8aa0b2">—</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="4"/><circle id="filtRing" cx="18" cy="18" r="15.5" fill="none" stroke="#35c6e6" stroke-width="4" stroke-dasharray="97.4" stroke-dashoffset="97.4" stroke-linecap="round" transform="rotate(-90 18 18)"/></svg>
+        <div class="lbl">Filters</div>
+        <div class="big" id="filtPct">--%</div>
+        <div class="sub" id="filtSub">—</div>
+      </div>
+      <div class="card">
+        <svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="4"/><circle id="lampRing" cx="18" cy="18" r="15.5" fill="none" stroke="#a78bfa" stroke-width="4" stroke-dasharray="97.4" stroke-dashoffset="97.4" stroke-linecap="round" transform="rotate(-90 18 18)"/></svg>
+        <div class="lbl">UV lamp</div>
+        <div class="big" id="lampH">-- h</div>
+        <div class="sub" id="lampSub">—</div>
+      </div>
+      <div class="card">
+        <div class="lbl">Total water</div>
+        <div class="big" id="litres">-- L</div>
+        <div class="sub">since last reset</div>
+        <div class="meter"><i id="litMeter" style="background:linear-gradient(90deg,#35c6e6,#2a7de1)"></i></div>
+      </div>
+      <div class="card">
+        <div class="lbl">Equipment</div>
+        <div class="big" id="lock">—</div>
+        <div class="sub" id="lockSub">tap to toggle</div>
+        <div class="meter"><i id="lockMeter" style="background:#41e08a"></i></div>
+      </div>
+    </div>
+
+    <div class="sec">Quick actions</div>
+    <div class="acts">
+      <button class="btn primary" data-cmd="!RF" data-confirm="Reset the filter counter? Do this only after physically changing the filters.">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 12a8 8 0 1 1 2.3 5.6" stroke-linecap="round"/><path d="M4 20v-4h4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Reset filters
+      </button>
+      <button class="btn warn" data-cmd="!BU0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9v6h4l5 4V5L8 9H4Z" stroke-linejoin="round"/><path d="M17 9l4 6M21 9l-4 6" stroke-linecap="round"/></svg>
+        Silence buzzer
+      </button>
+      <button class="btn" data-cmd="!BU1">Buzzer on</button>
+      <button class="btn" data-cmd="!RLT" data-confirm="Reset the total litres counter?">Reset litres</button>
+      <button class="btn" data-cmd="!RLP" data-confirm="Reset the UV lamp counter? Do this only after replacing the lamp.">Reset UV lamp</button>
+      <button class="btn" id="lockBtn" data-cmd="!BKE1" data-confirm="Lock the unit?">Lock unit</button>
+    </div>
+
+    <details class="settings">
+      <summary>Settings</summary>
+      <label>Access password <input id="pwd" value="" placeholder="installer code" autocomplete="off"></label>
+      <label>Filter life (months) <input id="filtLife" type="number" value="12"></label>
+      <label>UV lamp life (hours) <input id="lampLife" type="number" value="8760"></label>
+    </details>
+
+    <div class="log" id="log">Not connected.</div>
+    <div class="hint">Tap Connect, pick your unit from the chooser.<br>Readings refresh every 3&nbsp;s via the <b>!MM3</b> status packet.</div>
+  </div>
+
+<script>
+const SVC = 0xff80, CH_W = 0xff81, CH_N = 0xff82;
+const enc = new TextEncoder(), dec = new TextDecoder();
+let device, writeCh, notifyCh, pollTimer, lastSeen = 0;
+
+const $ = id => document.getElementById(id);
+const log = m => { const l = $('log'); l.textContent = (new Date().toLocaleTimeString() + '  ' + m + '\n' + l.textContent).slice(0, 1200); };
+const get = id => $(id).value;
+const ls = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch(e){ return d; } };
+
+['pwd','filtLife','lampLife'].forEach(k => {
+  $(k).value = ls(k, $(k).value);
+  $(k).addEventListener('change', () => { try { localStorage.setItem(k, $(k).value); } catch(e){} });
+});
+
+async function send(str) {
+  if (!writeCh) return;
+  const data = enc.encode(str);
+  try { await writeCh.writeValueWithResponse(data); }
+  catch(e) { try { await writeCh.writeValue(data); } catch(e2){ log('write failed: ' + e2.message); } }
+}
+
+function onData(e) {
+  const bytes = new Uint8Array(e.target.value.buffer);
+  const head = dec.decode(bytes.slice(0, 5));
+  if (head === '!MM3,') { parseStatus(bytes); lastSeen = Date.now(); $('dash').classList.remove('stale'); return; }
+  const txt = dec.decode(bytes).replace(/\0+$/,'');
+  log('← ' + txt);
+  if (txt.indexOf(',OK') > -1) setTimeout(() => send('!MM3'), 300); // refresh after an action
+}
+
+function ring(el, pct) { el.setAttribute('stroke-dashoffset', (97.4 * (1 - Math.min(1, pct/100))).toFixed(1)); }
+
+function parseStatus(b) {
+  const i = 4;                                   // comma in "!MM3,"
+  const filtDays = (b[i+1] << 8) | b[i+2];
+  const lampHrs  = (((b[i+4] << 8) | b[i+5]) / 60);
+  const tds      = (b[i+7] << 8) | b[i+8];
+  const litres   = ((b[i+10] << 24) | (b[i+11] << 16) | (b[i+12] << 8) | b[i+13]) >>> 0;
+  const locked   = b[i+15] !== 0;
+
+  // TDS
+  $('tds').textContent = tds >= 250 ? '>250' : tds;
+  const tag = $('tdsTag');
+  if (tds < 50)      { tag.textContent = '● Excellent'; tag.style.color = '#41e08a'; }
+  else if (tds < 150){ tag.textContent = '● Good';      tag.style.color = '#8bd450'; }
+  else if (tds < 250){ tag.textContent = '● Fair';      tag.style.color = '#f4bf68'; }
+  else               { tag.textContent = '● Poor — check filters'; tag.style.color = '#f26d6d'; }
+
+  // Filters
+  const filtMonths = filtDays / 365 * 12;
+  const filtLifeMo = parseFloat(get('filtLife')) || 12;
+  const filtPct = Math.min(100, filtMonths / filtLifeMo * 100);
+  $('filtPct').textContent = Math.round(filtPct) + '%';
+  $('filtSub').textContent = filtDays + ' d · ~' + filtMonths.toFixed(1) + ' / ' + filtLifeMo + ' mo';
+  ring($('filtRing'), filtPct);
+  $('filtRing').setAttribute('stroke', filtPct > 90 ? '#f26d6d' : '#35c6e6');
+
+  // UV lamp
+  const lampLifeH = parseFloat(get('lampLife')) || 8760;
+  const lampPct = Math.min(100, lampHrs / lampLifeH * 100);
+  $('lampH').textContent = Math.round(lampHrs).toLocaleString() + ' h';
+  $('lampSub').textContent = Math.round(lampPct) + '% of service life';
+  ring($('lampRing'), lampPct);
+
+  // Litres
+  $('litres').textContent = litres.toLocaleString() + ' L';
+  $('litMeter').style.width = Math.min(100, (litres % 1000) / 10) + '%';
+
+  // Lock
+  $('lock').textContent = locked ? 'Locked' : 'Unlocked';
+  $('lock').style.color = locked ? '#f4bf68' : '#41e08a';
+  $('lockMeter').style.width = '100%';
+  $('lockMeter').style.background = locked ? '#f4bf68' : '#41e08a';
+  const lb = $('lockBtn');
+  lb.textContent = locked ? 'Unlock unit' : 'Lock unit';
+  lb.dataset.cmd = locked ? '!BKE0' : '!BKE1';
+  lb.dataset.confirm = locked ? '' : 'Lock the unit?';
+}
+
+async function connect() {
+  if (!navigator.bluetooth) { log('Web Bluetooth not available. Use Chrome on Android/desktop over https or localhost.'); return; }
+  try {
+    log('requesting device…');
+    device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SVC] }], optionalServices: [SVC] });
+    device.addEventListener('gattserverdisconnected', onDisconnect);
+    log('connecting to ' + (device.name || device.id) + '…');
+    const server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(SVC);
+    writeCh = await svc.getCharacteristic(CH_W);
+    notifyCh = await svc.getCharacteristic(CH_N);
+    await notifyCh.startNotifications();
+    notifyCh.addEventListener('characteristicvaluechanged', onData);
+    setConn(true, device.name || 'Connected');
+    if (get('pwd')) { log('authenticating…'); await send('!P,' + get('pwd') + '$'); }
+    poll();
+  } catch(e) { log('connect error: ' + e.message); setConn(false, 'Connect'); }
+}
+
+function poll() {
+  clearInterval(pollTimer);
+  send('!MM3');
+  pollTimer = setInterval(() => {
+    if (!device || !device.gatt.connected) return;
+    send('!MM3');
+    if (Date.now() - lastSeen > 8000) $('dash').classList.add('stale');
+  }, 3000);
+}
+
+function onDisconnect() { clearInterval(pollTimer); writeCh = notifyCh = null; setConn(false, 'Reconnect'); $('dash').classList.add('stale'); log('disconnected.'); }
+
+function setConn(on, txt) {
+  $('connBtn').classList.toggle('on', on);
+  $('connTxt').textContent = txt;
+  document.querySelectorAll('.btn').forEach(b => b.disabled = !on);
+}
+
+$('connBtn').addEventListener('click', () => {
+  if (device && device.gatt.connected) { device.gatt.disconnect(); }
+  else connect();
+});
+
+document.querySelectorAll('.btn').forEach(b => b.addEventListener('click', async () => {
+  const cmd = b.dataset.cmd, c = b.dataset.confirm;
+  if (c && !confirm(c)) return;
+  log('→ ' + cmd);
+  await send(cmd);
+}));
+
+setConn(false, 'Connect');
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
