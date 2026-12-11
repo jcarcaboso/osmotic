@@ -100,12 +100,6 @@
         <div class="sub" data-i18n="water_sub">desde el último reinicio</div>
         <div class="meter"><i id="litMeter" style="background:linear-gradient(90deg,#35c6e6,#2a7de1)"></i></div>
       </div>
-      <div class="card">
-        <div class="lbl" data-i18n="card_equip">Equipo</div>
-        <div class="big" id="lock">—</div>
-        <div class="sub" id="lockSub" data-i18n="equip_sub">toca para cambiar</div>
-        <div class="meter"><i id="lockMeter" style="background:#41e08a"></i></div>
-      </div>
     </div>
 
     <div class="sec" data-i18n="sec_actions">Acciones rápidas</div>
@@ -246,7 +240,6 @@ function parseStatus(b) {
   const lampHrs  = (((b[i+4] << 8) | b[i+5]) / 60);
   const tds      = (b[i+7] << 8) | b[i+8];
   const litres   = ((b[i+10] << 24) | (b[i+11] << 16) | (b[i+12] << 8) | b[i+13]) >>> 0;
-  const locked   = b[i+15] !== 0;
 
   $('tds').textContent = tds >= 250 ? '>250' : tds;
   const tag = $('tdsTag');
@@ -273,11 +266,6 @@ function parseStatus(b) {
 
   $('litres').textContent = litres.toLocaleString() + ' L';
   $('litMeter').style.width = Math.min(100, (litres % 1000) / 10) + '%';
-
-  $('lock').textContent = locked ? t('locked') : t('unlocked');
-  $('lock').style.color = locked ? '#f4bf68' : '#41e08a';
-  $('lockMeter').style.width = '100%';
-  $('lockMeter').style.background = locked ? '#f4bf68' : '#41e08a';
 }
 
 const withTimeout = (p, ms, label) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout: ' + label)), ms))]);
